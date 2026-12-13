@@ -1,0 +1,6 @@
+{
+  "name": "SOUQVAB - Buy & Sell New & Used Products",
+  "description": "SOUQVAB is a trusted multi-vendor marketplace to buy and sell new and used physical products, electronics, fashion, home goods, and vehicles with local delivery and cash on delivery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>SOUQVAB — Buy & Sell New & Used Products</title>
+    <meta name="description" content="SOUQVAB — Trusted marketplace for buying and selling new and used physical products, local stores, and nationwide delivery." />
+    <meta property="og:title" content="SOUQVAB — Buy & Sell New & Used Products" />
+    <meta property="og:description" content="Discover new and pre-owned deals, verified local stores, and safe delivery across Morocco on SOUQVAB." />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+      
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 80px; /* Offset for fixed navbar */
+        overflow-x: clip;
+        max-width: 100%;
+      }
+
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #F5F2EB; /* Warm cream background */
+        color: #2C2A26; /* Warm dark charcoal */
+        overflow-x: clip;
+        max-width: 100%;
+      }
+
+      #root {
+        overflow-x: clip;
+        max-width: 100%;
+      }
+      
+      h1, h2, h3, h4, .font-serif {
+        font-family: 'Playfair Display', serif;
+      }
+
+      /* Hide scrollbar for clean aesthetic in horizontal scrolls if any */
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      /* Hide page & container scrollbars visually on mobile/touch devices while keeping touch scroll functional */
+      @media (max-width: 1023px), (pointer: coarse) {
+        html,
+        body,
+        #root,
+        * {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+        html::-webkit-scrollbar,
+        body::-webkit-scrollbar,
+        #root::-webkit-scrollbar,
+        *::-webkit-scrollbar {
+          display: none;
+          width: 0;
+          height: 0;
+        }
+      }
+
+      @keyframes fade-in-up {
+        0% { opacity: 0; transform: translateY(30px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+
+      .animate-fade-in-up {
+        animation: fade-in-up 1s cubic-bezier(0.2, 1, 0.3, 1) forwards;
+      }
+      
+      .animate-delay-200 { animation-delay: 0.2s; }
+      .animate-delay-400 { animation-delay: 0.4s; }
+
+      @keyframes shine-text {
+        0%, 100% { color: #8C8275; text-shadow: none; }
+        50% { color: #D97706; text-shadow: 0 0 10px rgba(217, 119, 6, 0.5); }
+      }
+      .animate-shine {
+        animation: shine-text 2.5s infinite ease-in-out;
+      }
+    </style>
+    <link rel="stylesheet" href="/index.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
