@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Package,
   DollarSign,
@@ -16,6 +16,7 @@ import {
   DeliveryMethod
 } from '../../types';
 import { CATEGORIES_LIST, MOROCCAN_CITIES, DELIVERY_OPTIONS } from '../../data/mockListings';
+import { fetchLivoProducts, LivoProductOption } from '../../services/deliveryStore';
 import MediaUploader from './MediaUploader';
 
 interface ProjectStepProps {
@@ -32,6 +33,19 @@ export const ProjectStep: React.FC<ProjectStepProps> = ({
   onChangeField,
   errors
 }) => {
+  const [livoProducts, setLivoProducts] = useState<LivoProductOption[]>([]);
+  const [livoConfigured, setLivoConfigured] = useState(false);
+
+  useEffect(() => {
+    if (currentStep === 3) {
+      fetchLivoProducts()
+        .then((res) => {
+          setLivoConfigured(res.configured);
+          setLivoProducts(res.products);
+        })
+        .catch(() => {});
+    }
+  }, [currentStep]);
   const categories = CATEGORIES_LIST.filter((c) => c.id !== 'All') as {
     id: Exclude<CategoryType, 'All'>;
     name: string;
@@ -406,6 +420,37 @@ export const ProjectStep: React.FC<ProjectStepProps> = ({
               />
             </div>
           </div>
+
+          {livoConfigured && (
+            <div className="p-4 bg-[#FDFCF9] border border-emerald-200 rounded-2xl space-y-2">
+              <label className="text-xs font-bold text-[#2C2A26] flex items-center gap-1.5">
+                <Truck className="w-4 h-4 text-emerald-700" />
+                <span>Livo Express Stock Product Link (Optional — Automated Courier Dispatch)</span>
+              </label>
+              {livoProducts.length > 0 ? (
+                <select
+                  value={formData.livoProductId || ''}
+                  onChange={(e) => onChangeField('livoProductId', e.target.value || undefined)}
+                  className="w-full px-4 py-2.5 bg-white border border-[#E2DDD3] rounded-xl text-xs font-semibold focus:outline-none focus:border-[#2C2A26]"
+                >
+                  <option value="">-- Select a Livo Stock Product (optional) --</option>
+                  {livoProducts.map((lp) => (
+                    <option key={lp._id} value={lp._id}>
+                      {lp.name} ({lp._id}){typeof lp.stock === 'number' ? ` • Stock: ${lp.stock}` : ''}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={formData.livoProductId || ''}
+                  onChange={(e) => onChangeField('livoProductId', e.target.value.trim() || undefined)}
+                  placeholder="Optional Livo product ID (e.g. prhwtlc94649)"
+                  className="w-full px-4 py-2.5 bg-white border border-[#E2DDD3] rounded-xl text-xs font-mono focus:outline-none focus:border-[#2C2A26]"
+                />
+              )}
+            </div>
+          )}
 
           {/* Authenticity & Terms Declaration */}
           <label

@@ -64,6 +64,37 @@ const BuyModal: React.FC<BuyModalProps> = ({ listing, isOpen, onClose, onOrderCr
   const [cardCvv, setCardCvv] = useState('');
   const [cardHolder, setCardHolder] = useState('');
   const [liveCheckoutUrl, setLiveCheckoutUrl] = useState<string | null>(null);
+  const [livoFeesList, setLivoFeesList] = useState<{ city: string; fee: number }[]>([]);
+
+  const normalizeCity = (val: string) =>
+    String(val || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const resolveLivoCityFee = (cityName: string): number | null => {
+    if (!livoFeesList.length) return null;
+    const aliases: Record<string, string> = {
+      casa: 'casablanca',
+      sale: 'sale',
+      fes: 'fes',
+      tangier: 'tanger',
+      marrakesh: 'marrakech',
+      khmissat: 'khemisset'
+    };
+    const token = aliases[normalizeCity(cityName)] || normalizeCity(cityName);
+    if (!token) return null;
+    const exact = livoFeesList.find((f) => normalizeCity(f.city) === token);
+    if (exact) return exact.fee;
+    const prefix = livoFeesList.find((f) => {
+      const candidate = normalizeCity(f.city);
+      return candidate && (candidate.startsWith(token) || token.startsWith(candidate));
+    });
+    return prefix ? prefix.fee : null;
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -82,6 +113,14 @@ const BuyModal: React.FC<BuyModalProps> = ({ listing, isOpen, onClose, onOrderCr
           setBuyerCity(savedCity);
         }
       } catch {}
+
+      safeFetchJson<{ success: boolean; fees?: { city: string; fee: number }[] }>('/api/shipping/livo/fees')
+        .then((res) => {
+          if (res.ok && res.data?.success && Array.isArray(res.data.fees)) {
+            setLivoFeesList(res.data.fees);
+          }
+        })
+        .catch(() => {});
     }
   }, [isOpen]);
 
@@ -89,7 +128,14 @@ const BuyModal: React.FC<BuyModalProps> = ({ listing, isOpen, onClose, onOrderCr
 
   const isPickup = deliveryMethod.toLowerCase().includes('hand');
   const unitPrice = listing.askingPrice || listing.price || 0;
-  const shippingFee = isPickup ? 0 : (listing.shippingFee ?? 35);
+  const matchedLivoFee = listing.shippingFee === 0 ? 0 : resolveLivoCityFee(buyerCity);
+  const effectiveListingShippingFee =
+    listing.shippingFee === 0
+      ? 0
+      : matchedLivoFee !== null
+      ? matchedLivoFee
+      : (listing.shippingFee ?? 35);
+  const shippingFee = isPickup ? 0 : effectiveListingShippingFee;
   const subtotal = unitPrice * quantity;
   const totalAmount = subtotal + shippingFee;
   const currency = listing.currency || 'MAD';
@@ -351,9 +397,9 @@ const BuyModal: React.FC<BuyModalProps> = ({ listing, isOpen, onClose, onOrderCr
                             <span className="text-[11px] text-emerald-700 font-bold">
                               {method.toLowerCase().includes('hand')
                                 ? t('buyFreePickup')
-                                : (listing.shippingFee ?? 35) === 0
+                                : effectiveListingShippingFee === 0
                                 ? t('freeLabel')
-                                : formatCurrency(listing.shippingFee ?? 35, currency)}
+                                : formatCurrency(effectiveListingShippingFee, currency)}
                             </span>
                           </label>
                         ))}
@@ -367,7 +413,12 @@ const BuyModal: React.FC<BuyModalProps> = ({ listing, isOpen, onClose, onOrderCr
                         <span className="font-semibold text-[#2C2A26]">{formatCurrency(subtotal, currency)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>{t('buyShippingCourier')}</span>
+                        <span>
+                          {t('buyShippingCourier')}
+                          {!isPickup && matchedLivoFee !== null && listing.shippingFee !== 0 && (
+                            <span className="ml-1.5 text-[10px] font-bold text-emerald-700">• Livo Express ({buyerCity})</span>
+                          )}
+                        </span>
                         <span className="font-semibold text-emerald-700">
                           {shippingFee === 0 ? `${t('freeLabel')} (0 DH)` : formatCurrency(shippingFee, currency)}
                         </span>

@@ -42,6 +42,10 @@
       "destination": "/api/og-meta?path=/"
     },
     {
+      "source": "/livo/webhook",
+      "destination": "/api/index"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/index"
     },

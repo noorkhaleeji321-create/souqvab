@@ -18,7 +18,7 @@ import {
   Store
 } from 'lucide-react';
 import { OrderTransaction, DeliveryStatus } from '../../types.js';
-import { acceptDelivery, simulatePaymentConfirmation } from '../../services/deliveryStore.js';
+import { acceptDelivery, simulatePaymentConfirmation, syncOrderWithLivo } from '../../services/deliveryStore.js';
 import DisputeModal from './DisputeModal.js';
 import { formatCurrency } from '../../utils/currency.js';
 
@@ -36,6 +36,8 @@ export const BuyerDeliveryCenter: React.FC<BuyerDeliveryCenterProps> = ({
   const [showDisputeModal, setShowDisputeModal] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isAccepting, setIsAccepting] = useState(false);
+  const [isSyncingLivo, setIsSyncingLivo] = useState(false);
+  const [livoSyncNote, setLivoSyncNote] = useState<string | null>(null);
 
   if (!order) {
     return (
@@ -82,6 +84,19 @@ export const BuyerDeliveryCenter: React.FC<BuyerDeliveryCenterProps> = ({
     navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleSyncLivo = async () => {
+    setIsSyncingLivo(true);
+    setLivoSyncNote(null);
+    const res = await syncOrderWithLivo(order.id);
+    if (res.ok && res.order) {
+      onOrderUpdated(res.order);
+      setLivoSyncNote(`Live courier status synced: ${res.order.livoStatus || res.order.deliveryStatus}`);
+    } else if (res.error) {
+      setLivoSyncNote(res.error);
+    }
+    setIsSyncingLivo(false);
   };
 
   const sellerWhatsapp = order.whatsappNumber || '';
@@ -319,7 +334,14 @@ export const BuyerDeliveryCenter: React.FC<BuyerDeliveryCenterProps> = ({
           <div className="bg-[#1E1D1A] p-4 rounded-2xl border border-[#423E38] space-y-1.5">
             <span className="text-[10px] font-bold text-[#8C8275] uppercase block">Courier Carrier</span>
             <p className="font-bold text-white text-sm">{order.carrierName || 'Assigning courier...'}</p>
-            <span className="text-[11px] text-amber-300 block">ETA: {order.estimatedArrival || '24–72h'}</span>
+            <span className="text-[11px] text-amber-300 block">
+              {order.livoStatus ? `Livo Status: ${order.livoStatus}` : `ETA: ${order.estimatedArrival || '24–72h'}`}
+            </span>
+            {order.livoDelivererName && (
+              <span className="text-[11px] text-emerald-300 block">
+                Driver: {order.livoDelivererName}{order.livoDelivererPhone ? ` (${order.livoDelivererPhone})` : ''}
+              </span>
+            )}
           </div>
 
           <div className="bg-[#1E1D1A] p-4 rounded-2xl border border-[#423E38] space-y-1.5">
@@ -336,6 +358,17 @@ export const BuyerDeliveryCenter: React.FC<BuyerDeliveryCenterProps> = ({
                 </button>
               )}
             </div>
+            {order.livoOrderId && (
+              <button
+                type="button"
+                onClick={handleSyncLivo}
+                disabled={isSyncingLivo}
+                className="mt-1 px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 rounded-lg text-[10px] font-bold cursor-pointer"
+              >
+                {isSyncingLivo ? 'Syncing...' : 'Refresh Livo Tracking'}
+              </button>
+            )}
+            {livoSyncNote && <p className="text-[10px] text-emerald-300">{livoSyncNote}</p>}
           </div>
 
           <div className="bg-[#1E1D1A] p-4 rounded-2xl border border-[#423E38] space-y-1.5">

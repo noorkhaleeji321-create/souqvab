@@ -80,9 +80,10 @@ export const inputSanitizerMiddleware = (req: Request, res: Response, next: Next
     }
 
     const method = (req.method || '').toUpperCase();
+    const reqPath = req.path || '';
 
-    // 1. Handle req.body - skip or bypass gracefully for GET/HEAD requests or empty bodies
-    if (method !== 'GET' && method !== 'HEAD' && req.body && typeof req.body === 'object') {
+    // 1. Handle req.body - skip GET/HEAD, empty bodies, and signed server-to-server webhooks
+    if (method !== 'GET' && method !== 'HEAD' && !reqPath.startsWith('/webhooks/') && reqPath !== '/livo/webhook' && req.body && typeof req.body === 'object') {
       try {
         if (Object.keys(req.body).length > 0) {
           req.body = sanitizeValue(req.body);

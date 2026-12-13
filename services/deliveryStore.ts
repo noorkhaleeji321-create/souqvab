@@ -581,7 +581,8 @@ export const createOrderFromListing = (
       deliveryMethod: checkoutDetails?.deliveryMethod,
       condition: listing?.condition || 'New',
       city: listing?.city || checkoutDetails?.shippingAddress?.city || 'Morocco',
-      storeName: listing?.storeName || matchingProject?.storeName || realSellerName
+      storeName: listing?.storeName || matchingProject?.storeName || realSellerName,
+      livoProductId: listing?.livoProductId || matchingProject?.livoProductId || listing?.data?.livoProductId || undefined
     },
     assets: orderAssets,
     auditLogs: [
@@ -1466,4 +1467,162 @@ export const clearAllPlatformCache = () => {
     console.warn('Failed to clear platform cache:', e);
   }
 };
+
+export interface LivoProductOption {
+  _id: string;
+  name: string;
+  price?: number;
+  refr?: string;
+  stock?: number;
+}
+
+export const fetchLivoCityFee = async (
+  city: string
+): Promise<{ fee: number | null; matchedCity: string | null }> => {
+  try {
+    const res = await safeFetchJson<{
+      success: boolean;
+      matchedFee?: number | null;
+      matchedCity?: string | null;
+    }>(`/api/shipping/livo/fees?city=${encodeURIComponent(city || '')}`);
+    if (res.ok && res.data?.success) {
+      return {
+        fee: typeof res.data.matchedFee === 'number' ? res.data.matchedFee : null,
+        matchedCity: res.data.matchedCity || null
+      };
+    }
+  } catch {}
+  return { fee: null, matchedCity: null };
+};
+
+export const fetchLivoProducts = async (): Promise<{
+  configured: boolean;
+  defaultProductId: string | null;
+  products: LivoProductOption[];
+}> => {
+  try {
+    const headers = await getClientAuthHeaders();
+    const res = await safeFetchJson<{
+      success: boolean;
+      configured?: boolean;
+      defaultProductId?: string | null;
+      products?: LivoProductOption[];
+    }>('/api/shipping/livo/products', { headers });
+    if (res.ok && res.data?.success) {
+      return {
+        configured: Boolean(res.data.configured),
+        defaultProductId: res.data.defaultProductId || null,
+        products: Array.isArray(res.data.products) ? res.data.products : []
+      };
+    }
+  } catch {}
+  return { configured: false, defaultProductId: null, products: [] };
+};
+
+export const dispatchOrderViaLivo = async (
+  orderId: string,
+  options?: { livoProductId?: string; confirmDuplicate?: boolean; comment?: string }
+): Promise<{
+  ok: boolean;
+  order?: OrderTransaction;
+  error?: string;
+  requiresDuplicateConfirmation?: boolean;
+  requiresLivoProduct?: boolean;
+}> => {
+  try {
+    const headers = await getClientAuthHeaders({ 'Content-Type': 'application/json' });
+    const res = await safeFetchJson<{
+      success: boolean;
+      order?: OrderTransaction;
+      error?: string;
+      requiresDuplicateConfirmation?: boolean;
+      requiresLivoProduct?: boolean;
+    }>('/api/shipping/livo/create-order', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        orderId,
+        livoProductId: options?.livoProductId,
+        confirmDuplicate: options?.confirmDuplicate,
+        comment: options?.comment
+      })
+    });
+
+    if (res.ok && res.data?.success && res.data.order) {
+      const updatedOrder = res.data.order;
+      const orders = getStoredOrders();
+      const idx = orders.findIndex((o) => o.id === updatedOrder.id);
+      if (idx >= 0) {
+        orders[idx] = updatedOrder;
+      } else {
+        orders.unshift(updatedOrder);
+      }
+      persistOrders(orders);
+
+      try {
+        const chat = createOrGetDirectChat({
+          listingId: updatedOrder.projectId,
+          projectName: updatedOrder.projectTitle,
+          sellerName: updatedOrder.sellerName,
+          sellerEmail: updatedOrder.sellerEmail,
+          buyerEmail: updatedOrder.buyerEmail
+        });
+        addDirectChatMessage(
+          chat.id,
+          'seller',
+          `🚚 Dispatched via Livo Express!\n• Order #${updatedOrder.id} ("${updatedOrder.projectTitle}")\n• Livo Tracking ID: ${updatedOrder.trackingNumber || updatedOrder.livoOrderId}`,
+          'SOUQVAB Courier Bot'
+        );
+      } catch {}
+
+      dispatchCustomEvent('orders-updated');
+      dispatchCustomEvent('direct-chats-updated');
+      return { ok: true, order: updatedOrder };
+    }
+
+    return {
+      ok: false,
+      error: res.data?.error || res.error || 'Could not dispatch via Livo Express.',
+      requiresDuplicateConfirmation: Boolean(res.data?.requiresDuplicateConfirmation),
+      requiresLivoProduct: Boolean(res.data?.requiresLivoProduct)
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Livo network error' };
+  }
+};
+
+export const syncOrderWithLivo = async (
+  orderId: string
+): Promise<{ ok: boolean; order?: OrderTransaction; error?: string }> => {
+  try {
+    const headers = await getClientAuthHeaders({ 'Content-Type': 'application/json' });
+    const res = await safeFetchJson<{
+      success: boolean;
+      order?: OrderTransaction;
+      error?: string;
+    }>(`/api/shipping/livo/sync-order/${encodeURIComponent(orderId)}`, {
+      method: 'POST',
+      headers
+    });
+
+    if (res.ok && res.data?.success && res.data.order) {
+      const updatedOrder = res.data.order;
+      const orders = getStoredOrders();
+      const idx = orders.findIndex((o) => o.id === updatedOrder.id);
+      if (idx >= 0) {
+        orders[idx] = updatedOrder;
+      } else {
+        orders.unshift(updatedOrder);
+      }
+      persistOrders(orders);
+      dispatchCustomEvent('orders-updated');
+      return { ok: true, order: updatedOrder };
+    }
+
+    return { ok: false, error: res.data?.error || res.error || 'Could not sync Livo tracking.' };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Sync error' };
+  }
+};
+
 

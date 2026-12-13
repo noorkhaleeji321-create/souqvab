@@ -34,9 +34,9 @@ export const burstLimiter = rateLimit({
   windowMs: 10 * 1000, // 10 seconds window
   max: 500, // Limit each IP to 500 requests every 10 seconds
   skip: (req) => {
-    // Skip background polling synchronization routes
+    // Skip background polling synchronization routes and signed webhooks
     const path = req.path || '';
-    return path.startsWith('/messages') || path.startsWith('/orders') || path.startsWith('/support') || path.startsWith('/platform/settings');
+    return path.startsWith('/messages') || path.startsWith('/orders') || path.startsWith('/support') || path.startsWith('/platform/settings') || path.startsWith('/webhooks/') || path === '/livo/webhook';
   },
   message: {
     success: false,
@@ -53,9 +53,9 @@ export const apiLimiter = rateLimit({
   windowMs: 5 * 60 * 1000, // 5 minutes
   max: 5000, // Limit each IP to 5000 API requests per windowMs
   skip: (req) => {
-    // Skip background polling synchronization routes
+    // Skip background polling synchronization routes and signed webhooks
     const path = req.path || '';
-    return path.startsWith('/messages') || path.startsWith('/orders') || path.startsWith('/support') || path.startsWith('/platform/settings');
+    return path.startsWith('/messages') || path.startsWith('/orders') || path.startsWith('/support') || path.startsWith('/platform/settings') || path.startsWith('/webhooks/') || path === '/livo/webhook';
   },
   message: {
     success: false,
@@ -173,6 +173,10 @@ export const botShieldMiddleware = (req: Request, res: Response, next: NextFunct
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('X-Bot-Protection', 'Active-Shield-v2');
+
+  if ((req.path || '').startsWith('/webhooks/') || req.path === '/livo/webhook') {
+    return next();
+  }
 
   const userAgent = req.headers['user-agent'] || '';
 

@@ -191,6 +191,7 @@ export interface Listing {
   deliveryMethods?: DeliveryMethod[];
   shippingFee?: number;
   estimatedDelivery?: string;
+  livoProductId?: string;
   brand?: string;
   specs?: ProductSpecs;
   storeName?: string;
@@ -317,6 +318,12 @@ export interface OrderTransaction {
   trackingNumber?: string;
   shippedAt?: string;
   estimatedArrival?: string;
+  livoOrderId?: string;
+  livoStatus?: string;
+  livoReturnStatus?: string;
+  livoDelivererName?: string;
+  livoDelivererPhone?: string;
+  livoSyncedAt?: string;
   createdAt: string;
   updatedAt: string;
   termsAccepted: boolean;
@@ -464,6 +471,7 @@ export interface SellerProject {
   deliveryMethods?: DeliveryMethod[];
   shippingFee?: number;
   estimatedDelivery?: string;
+  livoProductId?: string;
   brand?: string;
   specs?: ProductSpecs;
   storeName?: string;

@@ -18,13 +18,26 @@ import {
   Wallet,
   Receipt,
   Sparkles,
-  Trash2
+  Trash2,
+  Truck,
+  RefreshCw,
+  Zap
 } from 'lucide-react';
 import { OrderTransaction, DeliveryStatus } from '../../types';
-import { getStoredOrders, fetchServerOrders, resolveDispute, updateOrderStatus, disburseAdminPayout, clearAllOrders } from '../../services/deliveryStore';
+import {
+  getStoredOrders,
+  fetchServerOrders,
+  resolveDispute,
+  updateOrderStatus,
+  disburseAdminPayout,
+  clearAllOrders,
+  dispatchOrderViaLivo,
+  syncOrderWithLivo
+} from '../../services/deliveryStore';
 import { getSellerPayoutSettings, fetchSellerPayoutSettings } from '../../services/sellerStore';
 import { getAdminKey } from '../../services/adminService';
 import { getClientAuthHeaders } from '../../utils/auth';
+import { safeFetchJson } from '../../utils/api';
 import { useCommissionPercentage } from '../../services/supabaseService';
 import { formatCurrency } from '../../utils/currency';
 import { dispatchCustomEvent } from '../../utils/eventBus';
@@ -42,6 +55,15 @@ export const AdminDeliveryManagement: React.FC = () => {
   const [transferRefInput, setTransferRefInput] = useState('');
   const [transferSuccessMsg, setTransferSuccessMsg] = useState(false);
   const [showClearConfirmModal, setShowClearConfirmModal] = useState(false);
+  const [livoStatusInfo, setLivoStatusInfo] = useState<{
+    hasApiKey: boolean;
+    hasWebhookSecret: boolean;
+    apiReachable: boolean;
+    webhook: { url: string | null; active: boolean } | null;
+    apiError?: string | null;
+  } | null>(null);
+  const [livoActionMsg, setLivoActionMsg] = useState<string | null>(null);
+  const [livoBusy, setLivoBusy] = useState(false);
 
   const commissionPct = useCommissionPercentage();
 
@@ -96,6 +118,20 @@ export const AdminDeliveryManagement: React.FC = () => {
     fetchServerOrders(undefined, true).then((list) => setOrders(list)).catch(() => {});
     const handleSync = () => setOrders(getStoredOrders());
     window.addEventListener('orders-updated', handleSync);
+
+    getClientAuthHeaders()
+      .then((headers) => {
+        const adminKey = getAdminKey();
+        if (adminKey && !headers['x-admin-key']) headers['x-admin-key'] = adminKey;
+        return safeFetchJson<any>('/api/shipping/livo/config-status', { headers });
+      })
+      .then((res) => {
+        if (res.ok && res.data?.success) {
+          setLivoStatusInfo(res.data);
+        }
+      })
+      .catch(() => {});
+
     return () => window.removeEventListener('orders-updated', handleSync);
   }, []);
 
@@ -195,6 +231,62 @@ export const AdminDeliveryManagement: React.FC = () => {
     }
   };
 
+  const handleActivateLivoWebhook = async () => {
+    setLivoBusy(true);
+    setLivoActionMsg(null);
+    try {
+      const headers = await getClientAuthHeaders({ 'Content-Type': 'application/json' });
+      const adminKey = getAdminKey();
+      if (adminKey && !headers['x-admin-key']) headers['x-admin-key'] = adminKey;
+      const originUrl =
+        typeof window !== 'undefined' && window.location.origin.startsWith('https://')
+          ? `${window.location.origin}/api/webhooks/livo`
+          : 'https://souqvab.vercel.app/api/webhooks/livo';
+      const res = await safeFetchJson<any>('/api/shipping/livo/configure-webhook', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ webhookUrl: originUrl })
+      });
+      if (res.ok && res.data?.success) {
+        setLivoActionMsg(`Webhook activated: ${originUrl}`);
+        setLivoStatusInfo((prev) => (prev ? { ...prev, webhook: { url: originUrl, active: true } } : prev));
+      } else {
+        setLivoActionMsg(res.data?.error || res.error || 'Could not configure Livo webhook.');
+      }
+    } catch (err: any) {
+      setLivoActionMsg(err?.message || 'Webhook error');
+    }
+    setLivoBusy(false);
+  };
+
+  const handleAdminLivoSync = async (orderId: string) => {
+    setLivoBusy(true);
+    setLivoActionMsg(null);
+    const res = await syncOrderWithLivo(orderId);
+    setLivoBusy(false);
+    if (res.ok && res.order) {
+      refreshOrders();
+      setActiveOrder(res.order);
+      setLivoActionMsg(`Synced Livo status: ${res.order.livoStatus || res.order.deliveryStatus}`);
+    } else {
+      setLivoActionMsg(res.error || 'Livo sync failed.');
+    }
+  };
+
+  const handleAdminLivoDispatch = async (orderId: string) => {
+    setLivoBusy(true);
+    setLivoActionMsg(null);
+    const res = await dispatchOrderViaLivo(orderId);
+    setLivoBusy(false);
+    if (res.ok && res.order) {
+      refreshOrders();
+      setActiveOrder(res.order);
+      setLivoActionMsg(`Dispatched to Livo Express: ${res.order.livoOrderId}`);
+    } else {
+      setLivoActionMsg(res.error || 'Livo dispatch failed.');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header Stat Cards */}
@@ -230,6 +322,44 @@ export const AdminDeliveryManagement: React.FC = () => {
           </span>
         </div>
       </div>
+
+      {/* LIVO EXPRESS INTEGRATION BAR */}
+      {livoStatusInfo && (
+        <div className="p-4 bg-[#FDFCF9] border border-[#E2DDD3] rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className={`p-2 rounded-xl ${livoStatusInfo.apiReachable ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+              <Truck className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="font-bold text-[#2C2A26] flex items-center gap-2 flex-wrap">
+                <span>Livo Express Courier Integration</span>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${livoStatusInfo.apiReachable ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>
+                  {livoStatusInfo.apiReachable ? 'API Connected' : livoStatusInfo.hasApiKey ? 'Key Error' : 'Needs LIVO_API_KEY'}
+                </span>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${livoStatusInfo.webhook?.active ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700'}`}>
+                  {livoStatusInfo.webhook?.active ? 'Webhook Active' : livoStatusInfo.hasWebhookSecret ? 'Webhook Ready to Activate' : 'Needs LIVO_WEBHOOK_SECRET'}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#5D5A53]">
+                Webhook Endpoint: <code className="font-mono text-[#2C2A26]">https://souqvab.vercel.app/api/webhooks/livo</code>
+                {livoActionMsg && <span className="ml-2 font-semibold text-emerald-700">• {livoActionMsg}</span>}
+              </p>
+            </div>
+          </div>
+
+          {livoStatusInfo.apiReachable && livoStatusInfo.hasWebhookSecret && (
+            <button
+              type="button"
+              onClick={handleActivateLivoWebhook}
+              disabled={livoBusy}
+              className="px-4 py-2 bg-[#2C2A26] hover:bg-[#423E38] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <Zap className="w-3.5 h-3.5 text-amber-300" />
+              <span>{livoBusy ? 'Configuring...' : livoStatusInfo.webhook?.active ? 'Re-Sync Livo Webhook' : 'Activate Livo Webhook'}</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* SEARCH & FILTERS */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-[#E2DDD3] p-4 rounded-2xl">
@@ -417,20 +547,20 @@ export const AdminDeliveryManagement: React.FC = () => {
               </div>
 
               {/* PHYSICAL SHIPPING DESTINATION & COURIER INFO */}
-              {(activeOrder.shippingAddress || activeOrder.trackingNumber || activeOrder.buyerPhone) && (
+              {(activeOrder.shippingAddress || activeOrder.trackingNumber || activeOrder.buyerPhone || activeOrder.livoOrderId) && (
                 <div className="p-3.5 bg-[#FAF8F5] border border-[#E2DDD3] rounded-2xl grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
                     <span className="text-[10px] font-bold uppercase text-[#8C8275] block">Buyer Shipping Address</span>
                     <p className="font-semibold text-[#2C2A26]">
                       {activeOrder.shippingAddress
-                        ? `${activeOrder.shippingAddress.city} — ${activeOrder.shippingAddress.streetAddress}`
+                        ? `${activeOrder.shippingAddress.city} — ${activeOrder.shippingAddress.address || (activeOrder.shippingAddress as any).streetAddress || ''}`
                         : 'Address on file'}
                     </p>
-                    {activeOrder.buyerPhone && (
-                      <p className="text-[11px] text-[#5D5A53]">Phone/WhatsApp: {activeOrder.buyerPhone}</p>
+                    {(activeOrder.shippingAddress?.phone || activeOrder.buyerPhone) && (
+                      <p className="text-[11px] text-[#5D5A53]">Phone/WhatsApp: {activeOrder.shippingAddress?.phone || activeOrder.buyerPhone}</p>
                     )}
                   </div>
-                  <div>
+                  <div className="space-y-1">
                     <span className="text-[10px] font-bold uppercase text-[#8C8275] block">Payment & Courier Status</span>
                     <p className="font-semibold text-[#2C2A26]">
                       Method: {activeOrder.paymentGateway === 'cod' ? 'Cash on Delivery (COD)' : (activeOrder.paymentGateway || 'Standard').toUpperCase()} • Qty: {activeOrder.quantity || 1}
@@ -438,8 +568,37 @@ export const AdminDeliveryManagement: React.FC = () => {
                     {activeOrder.trackingNumber && (
                       <p className="text-[11px] font-mono text-emerald-800">
                         {activeOrder.carrierName || 'Courier'}: {activeOrder.trackingNumber}
+                        {activeOrder.livoStatus ? ` (${activeOrder.livoStatus})` : ''}
                       </p>
                     )}
+                    {activeOrder.livoDelivererName && (
+                      <p className="text-[11px] text-[#5D5A53]">
+                        Livo Courier: {activeOrder.livoDelivererName} {activeOrder.livoDelivererPhone ? `(${activeOrder.livoDelivererPhone})` : ''}
+                      </p>
+                    )}
+                    <div className="flex items-center gap-2 pt-1">
+                      {activeOrder.livoOrderId ? (
+                        <button
+                          type="button"
+                          onClick={() => handleAdminLivoSync(activeOrder.id)}
+                          disabled={livoBusy}
+                          className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <RefreshCw className={`w-3 h-3 ${livoBusy ? 'animate-spin' : ''}`} />
+                          <span>Sync Livo</span>
+                        </button>
+                      ) : livoStatusInfo?.apiReachable ? (
+                        <button
+                          type="button"
+                          onClick={() => handleAdminLivoDispatch(activeOrder.id)}
+                          disabled={livoBusy}
+                          className="px-2.5 py-1 bg-[#2C2A26] hover:bg-[#423E38] text-white rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Truck className="w-3 h-3 text-amber-300" />
+                          <span>Dispatch via Livo</span>
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               )}

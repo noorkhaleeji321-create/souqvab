@@ -17,14 +17,21 @@ import {
   MapPin,
   Phone,
   MessageCircle,
-  Package
+  Package,
+  RefreshCw,
+  Zap
 } from 'lucide-react';
 import { OrderTransaction, AssetDeliveryItem, DeliveryStatus } from '../../types.js';
 import {
   deliverAssetItem,
   markOrderPreparing,
-  updateOrderShippingTracking
+  updateOrderShippingTracking,
+  fetchLivoProducts,
+  dispatchOrderViaLivo,
+  syncOrderWithLivo,
+  LivoProductOption
 } from '../../services/deliveryStore.js';
+import { useCommissionPercentage } from '../../services/supabaseService.js';
 import { formatCurrency } from '../../utils/currency.js';
 
 interface SellerDeliveryCenterProps {
@@ -34,6 +41,7 @@ interface SellerDeliveryCenterProps {
 }
 
 const CARRIERS = [
+  'Livo Express',
   'Amana Express',
   'Ozone Express',
   'CTM Messagerie',
@@ -52,10 +60,38 @@ export const SellerDeliveryCenter: React.FC<SellerDeliveryCenterProps> = ({
   const [deliverNotes, setDeliverNotes] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const [carrierName, setCarrierName] = useState(order?.carrierName || 'Amana Express');
+  const [carrierName, setCarrierName] = useState(order?.carrierName || 'Livo Express');
   const [trackingNumber, setTrackingNumber] = useState(order?.trackingNumber || '');
   const [estimatedArrival, setEstimatedArrival] = useState(order?.estimatedArrival || '24–48 hours');
   const [dispatchSuccessMsg, setDispatchSuccessMsg] = useState<string | null>(null);
+  const [livoProducts, setLivoProducts] = useState<LivoProductOption[]>([]);
+  const [livoConfigured, setLivoConfigured] = useState(false);
+  const [selectedLivoProductId, setSelectedLivoProductId] = useState<string>(
+    String(order?.data?.livoProductId || '')
+  );
+  const [livoLoading, setLivoLoading] = useState(false);
+  const [livoError, setLivoError] = useState<string | null>(null);
+  const [needsDuplicateConfirm, setNeedsDuplicateConfirm] = useState(false);
+
+  const commissionPct = useCommissionPercentage();
+
+  React.useEffect(() => {
+    fetchLivoProducts()
+      .then((res) => {
+        setLivoConfigured(res.configured);
+        setLivoProducts(res.products);
+        if (!selectedLivoProductId) {
+          if (order?.data?.livoProductId) {
+            setSelectedLivoProductId(String(order.data.livoProductId));
+          } else if (res.defaultProductId) {
+            setSelectedLivoProductId(res.defaultProductId);
+          } else if (res.products.length > 0) {
+            setSelectedLivoProductId(res.products[0]._id);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [order?.id]);
 
   if (!order) {
     return (
@@ -136,11 +172,57 @@ export const SellerDeliveryCenter: React.FC<SellerDeliveryCenterProps> = ({
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const handleDispatchViaLivo = async (confirmDuplicate = false) => {
+    setLivoLoading(true);
+    setLivoError(null);
+    setNeedsDuplicateConfirm(false);
+    const res = await dispatchOrderViaLivo(order.id, {
+      livoProductId: selectedLivoProductId || undefined,
+      confirmDuplicate
+    });
+    setLivoLoading(false);
+    if (res.ok && res.order) {
+      setCarrierName(res.order.carrierName || 'Livo Express');
+      setTrackingNumber(res.order.trackingNumber || res.order.livoOrderId || '');
+      onOrderUpdated(res.order);
+      setDispatchSuccessMsg(`Order automatically sent to Livo Express (${res.order.livoOrderId})!`);
+      setTimeout(() => setDispatchSuccessMsg(null), 5000);
+    } else {
+      if (res.requiresDuplicateConfirmation) {
+        setNeedsDuplicateConfirm(true);
+      }
+      setLivoError(res.error || 'Could not dispatch via Livo Express.');
+    }
+  };
+
+  const handleSyncLivoStatus = async () => {
+    setLivoLoading(true);
+    setLivoError(null);
+    const res = await syncOrderWithLivo(order.id);
+    setLivoLoading(false);
+    if (res.ok && res.order) {
+      onOrderUpdated(res.order);
+      setDispatchSuccessMsg(`Synced live Livo status: ${res.order.livoStatus || res.order.deliveryStatus}`);
+      setTimeout(() => setDispatchSuccessMsg(null), 4000);
+    } else {
+      setLivoError(res.error || 'Failed to sync Livo status.');
+    }
+  };
+
   const buyerPhone = order.shippingAddress?.phone || order.buyerPhone || '';
   const buyerCity = order.shippingAddress?.city || (order.data?.city as string) || 'Morocco';
   const buyerAddress = order.shippingAddress?.address || 'See buyer notes / chat';
   const qty = order.quantity || order.data?.quantity || 1;
   const isCOD = order.paymentGateway === 'cod';
+  const grossOrderAmount = Number(order.askingPrice || 0);
+  const commissionFee =
+    typeof order.commissionAmount === 'number'
+      ? order.commissionAmount
+      : Math.round(grossOrderAmount * (commissionPct / 100) * 100) / 100;
+  const netPayout =
+    typeof order.netSellerAmount === 'number'
+      ? order.netSellerAmount
+      : Math.round((grossOrderAmount - commissionFee) * 100) / 100;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 animate-fade-in-up pb-16">
@@ -173,8 +255,17 @@ export const SellerDeliveryCenter: React.FC<SellerDeliveryCenterProps> = ({
         <div className="flex items-center gap-4 bg-[#FDFCF9] border border-[#E2DDD3] rounded-2xl px-4 py-2.5">
           <div className="text-right">
             <span className="text-[10px] text-[#8C8275] font-bold uppercase block">Order Total</span>
+            <span className="font-serif font-bold text-lg text-[#2C2A26]">
+              {formatCurrency(grossOrderAmount, order.currency || 'MAD')}
+            </span>
+          </div>
+          <div className="h-8 w-px bg-[#E2DDD3]" />
+          <div className="text-right">
+            <span className="text-[10px] text-emerald-800 font-bold uppercase block">
+              Your Net ({commissionPct}% fee: -{formatCurrency(commissionFee, order.currency || 'MAD')})
+            </span>
             <span className="font-serif font-bold text-lg text-emerald-800">
-              {formatCurrency(order.askingPrice, order.currency || 'MAD')}
+              {formatCurrency(netPayout, order.currency || 'MAD')}
             </span>
           </div>
           <div className="h-8 w-px bg-[#E2DDD3]" />
@@ -323,6 +414,105 @@ export const SellerDeliveryCenter: React.FC<SellerDeliveryCenterProps> = ({
                   <p className="text-[#8C8275] italic">Note: {order.shippingAddress.notes}</p>
                 )}
               </div>
+            </div>
+
+            {/* Automated Livo Express Dispatch Panel */}
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h4 className="font-serif font-bold text-base text-emerald-950 flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-emerald-700" />
+                    <span>Livo Express Automated Pickup & COD Delivery</span>
+                  </h4>
+                  <p className="text-[11px] text-emerald-900/80">
+                    Dispatch directly to Livo couriers (Ramassage Casablanca / Salé / National) with automatic tracking & 48h inspection sync.
+                  </p>
+                </div>
+                {order.livoOrderId && (
+                  <span className="px-3 py-1 bg-emerald-700 text-white rounded-xl text-[11px] font-mono font-bold shrink-0">
+                    Livo ID: {order.livoOrderId}
+                  </span>
+                )}
+              </div>
+
+              {livoError && (
+                <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 font-semibold space-y-2">
+                  <p>{livoError}</p>
+                  {needsDuplicateConfirm && (
+                    <button
+                      type="button"
+                      onClick={() => handleDispatchViaLivo(true)}
+                      disabled={livoLoading}
+                      className="px-3 py-1.5 bg-amber-700 text-white rounded-lg text-[11px] font-bold cursor-pointer"
+                    >
+                      Confirm & Create Order in Livo Anyway
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {order.livoOrderId ? (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-emerald-200 rounded-xl p-3 text-xs">
+                  <div className="space-y-0.5">
+                    <div className="font-bold text-[#2C2A26]">
+                      Live Status: <span className="text-emerald-700 uppercase">{order.livoStatus || 'pending'}</span>
+                      {order.livoReturnStatus && order.livoReturnStatus !== 'none' ? ` • Return: ${order.livoReturnStatus}` : ''}
+                    </div>
+                    {order.livoDelivererName && (
+                      <div className="text-[#5D5A53]">
+                        Courier: <strong>{order.livoDelivererName}</strong> {order.livoDelivererPhone ? `(${order.livoDelivererPhone})` : ''}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSyncLivoStatus}
+                    disabled={livoLoading}
+                    className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${livoLoading ? 'animate-spin' : ''}`} />
+                    <span>{livoLoading ? 'Syncing...' : 'Refresh Livo Status'}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3 text-xs">
+                  <div className="flex-1">
+                    <label className="font-bold text-[#2C2A26] block mb-1">
+                      Livo Stock Product *
+                    </label>
+                    {livoProducts.length > 0 ? (
+                      <select
+                        value={selectedLivoProductId}
+                        onChange={(e) => setSelectedLivoProductId(e.target.value)}
+                        className="w-full bg-white border border-emerald-200 rounded-xl p-2.5 text-[#2C2A26] focus:outline-none"
+                      >
+                        {livoProducts.map((lp) => (
+                          <option key={lp._id} value={lp._id}>
+                            {lp.name} ({lp._id}){typeof lp.stock === 'number' ? ` • Stock: ${lp.stock}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        value={selectedLivoProductId}
+                        onChange={(e) => setSelectedLivoProductId(e.target.value)}
+                        placeholder={livoConfigured ? 'Enter Livo product_id (e.g. prhwtlc94649)' : 'Configure LIVO_API_KEY on server to auto-load products'}
+                        className="w-full bg-white border border-emerald-200 rounded-xl p-2.5 font-mono text-[#2C2A26] focus:outline-none"
+                      />
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDispatchViaLivo(false)}
+                    disabled={livoLoading || !livoConfigured}
+                    className="px-5 py-2.5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm shrink-0 cursor-pointer"
+                  >
+                    <Truck className="w-4 h-4 text-emerald-300" />
+                    <span>{livoLoading ? 'Sending to Livo...' : 'Dispatch via Livo API'}</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Courier Dispatch Form */}

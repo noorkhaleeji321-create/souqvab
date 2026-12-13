@@ -11,6 +11,7 @@ import messageRoutes from './routes/messageRoutes.js';
 import customRequestRoutes from './routes/customRequestRoutes.js';
 import supportRoutes from './routes/supportRoutes.js';
 import seoRoutes from './routes/seoRoutes.js';
+import shippingRoutes from './routes/shippingRoutes.js';
 import { apiLimiter, burstLimiter, botShieldMiddleware } from './middleware/rateLimiter.js';
 import { inputSanitizerMiddleware } from './middleware/sanitizer.js';
 
@@ -19,7 +20,14 @@ const app = express();
 // Trust proxy settings for Cloud Run / reverse proxies
 app.set('trust proxy', 1);
 
-app.use(express.json({ limit: '250mb' }));
+app.use(
+  express.json({
+    limit: '250mb',
+    verify: (req, _res, buf) => {
+      (req as any).rawBody = buf.toString('utf8');
+    }
+  })
+);
 app.use(express.urlencoded({ limit: '250mb', extended: true }));
 
 // Fast Health Check Endpoint for Cloud Run / Load Balancer probes
@@ -57,6 +65,7 @@ app.use(orderRoutes);
 app.use(messageRoutes);
 app.use(customRequestRoutes);
 app.use(supportRoutes);
+app.use(shippingRoutes);
 
 // Global API 404 handler for unmatched /api routes
 app.use('/api', (req, res) => {
