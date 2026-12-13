@@ -10,6 +10,7 @@ import orderRoutes from './routes/orderRoutes.js';
 import messageRoutes from './routes/messageRoutes.js';
 import customRequestRoutes from './routes/customRequestRoutes.js';
 import supportRoutes from './routes/supportRoutes.js';
+import seoRoutes from './routes/seoRoutes.js';
 import { apiLimiter, burstLimiter, botShieldMiddleware } from './middleware/rateLimiter.js';
 import { inputSanitizerMiddleware } from './middleware/sanitizer.js';
 
@@ -29,6 +30,9 @@ app.get(['/api/health', '/healthz', '/health'], (req, res) => {
 
 // Apply Input Sanitizer, Anti-Cache Headers, Bot Shield WAF headers and rate limiters to all /api routes
 app.use('/api', (req, res, next) => {
+  if (req.path === '/sitemap.xml' || req.path === '/og-meta') {
+    return next();
+  }
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
@@ -41,6 +45,7 @@ app.use('/api', burstLimiter);
 app.use('/api', apiLimiter);
 
 // --- MOUNT MODULAR ROUTE HANDLERS ---
+app.use(seoRoutes);
 app.use(authRoutes);
 app.use(botRoutes);
 app.use(geminiRoutes);

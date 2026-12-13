@@ -10,6 +10,7 @@ import {
 
 import { safeFetchJson } from '../utils/api.js';
 import { useTranslation } from '../src/context/I18nContext.js';
+import { trackCompleteRegistration } from '../src/lib/analytics.js';
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -158,6 +159,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       } else {
         const res = await signUpWithSupabase(userEmail, password, fullName);
         if (res.user) {
+          trackCompleteRegistration('email');
           setCurrentUser(res.user);
           setSuccessMsg(t('accAccountCreatedSuccess'));
           if (onAuthenticated) onAuthenticated(res.user);
@@ -257,6 +259,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       }
 
       const verifiedUser = await registerVerifiedGoogleUser(googleEmailInput.trim());
+      trackCompleteRegistration('google_otp');
       setCurrentUser(verifiedUser);
       setSuccessMsg(`Gmail (${googleEmailInput}) verified successfully and registered in Supabase!`);
       if (onAuthenticated) onAuthenticated(verifiedUser);

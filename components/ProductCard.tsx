@@ -18,7 +18,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
       <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#EBE7DE]">
         <img 
           src={product.imageUrl} 
-          alt={product.name} 
+          alt={product.title} 
+          loading="lazy"
           className="w-full h-full object-cover transition-transform duration-1000 ease-in-out group-hover:scale-110 sepia-[0.1]"
         />
         

@@ -546,7 +546,7 @@ export enum LoadingState {
 }
 
 export type ViewState = 
-  | { type: 'home' }
+  | { type: 'home'; initialSubTab?: string }
   | { type: 'project'; listing: Listing }
   | { type: 'sell'; initialSubTab?: string; projectId?: string }
   | { type: 'saved' }
@@ -559,7 +559,12 @@ export type ViewState =
   | { type: 'buyer-messages' }
   | { type: 'buyer-account' }
   | { type: 'categories' }
-  | { type: 'on-demand' };
+  | { type: 'on-demand' }
+  | { type: 'about' }
+  | { type: 'buyer-protection' }
+  | { type: 'privacy-policy' }
+  | { type: 'terms' }
+  | { type: 'contact' };
 
 export interface JournalArticle {
   id: number | string;

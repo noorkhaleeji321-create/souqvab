@@ -10,9 +10,15 @@ interface FooterProps {
   onSellClick: () => void;
   onAdminClick?: () => void;
   onContactAdmin?: () => void;
+  onNavigateTrustPage?: (page: 'about' | 'buyer-protection' | 'privacy-policy' | 'terms' | 'contact') => void;
 }
 
-const Footer: React.FC<FooterProps> = ({ onCategoryClick, onSellClick, onContactAdmin }) => {
+const Footer: React.FC<FooterProps> = ({
+  onCategoryClick,
+  onSellClick,
+  onContactAdmin,
+  onNavigateTrustPage
+}) => {
   const { t, isRTL } = useTranslation();
   const [activeModal, setActiveModal] = useState<FooterModalType>(null);
   const [subscribed, setSubscribed] = useState(false);
@@ -24,6 +30,20 @@ const Footer: React.FC<FooterProps> = ({ onCategoryClick, onSellClick, onContact
       onContactAdmin();
     } else {
       window.dispatchEvent(new CustomEvent('open-contact-admin'));
+    }
+  };
+
+  const handleTrustClick = (
+    e: React.MouseEvent,
+    page: 'about' | 'buyer-protection' | 'privacy-policy' | 'terms' | 'contact',
+    fallbackModal?: FooterModalType
+  ) => {
+    if (onNavigateTrustPage) {
+      e.preventDefault();
+      onNavigateTrustPage(page);
+    } else if (fallbackModal) {
+      e.preventDefault();
+      setActiveModal(fallbackModal);
     }
   };
 
@@ -79,10 +99,22 @@ const Footer: React.FC<FooterProps> = ({ onCategoryClick, onSellClick, onContact
               </h4>
               <ul className="space-y-0.5 text-[11px] text-[#D6D1C7]">
                 <li><button onClick={onSellClick} className="hover:text-white transition-colors font-bold text-amber-200 cursor-pointer">{t('footerOpenStoreFee')} ({commissionPct}% {t('footerFeeSuffix')})</button></li>
-                <li><button onClick={handleOpenContactAdmin} className="hover:text-white transition-colors font-bold text-amber-300 cursor-pointer">{t('footerContactAdmin')}</button></li>
-                <li><button onClick={() => setActiveModal('escrow')} className="hover:text-white transition-colors cursor-pointer">{t('footerCodEscrow')}</button></li>
-                <li><button onClick={() => setActiveModal('buyer-guide')} className="hover:text-white transition-colors cursor-pointer">{t('footerBuyerGuide')}</button></li>
-                <li><button onClick={() => setActiveModal('terms')} className="hover:text-white transition-colors cursor-pointer">{t('footerTerms')}</button></li>
+                <li>
+                  <a href="/about" onClick={(e) => handleTrustClick(e, 'about')} className="hover:text-white transition-colors cursor-pointer">
+                    {t('footerAboutUs', 'من نحن')}
+                  </a>
+                </li>
+                <li>
+                  <a href="/buyer-protection" onClick={(e) => handleTrustClick(e, 'buyer-protection', 'escrow')} className="hover:text-white transition-colors cursor-pointer">
+                    {t('footerCodEscrow')}
+                  </a>
+                </li>
+                <li>
+                  <a href="/contact" onClick={(e) => handleTrustClick(e, 'contact')} className="hover:text-white transition-colors font-bold text-amber-300 cursor-pointer">
+                    {t('footerContactUs', 'تواصل معنا')}
+                  </a>
+                </li>
+                <li><button onClick={handleOpenContactAdmin} className="hover:text-white transition-colors cursor-pointer">{t('footerContactAdmin')}</button></li>
               </ul>
             </div>
 
@@ -140,10 +172,12 @@ const Footer: React.FC<FooterProps> = ({ onCategoryClick, onSellClick, onContact
             <div>
               © {new Date().getFullYear()} {t('marketplace')}. {t('footerRights')}
             </div>
-            <div className="flex items-center gap-4">
-              <button onClick={() => setActiveModal('privacy')} className="hover:text-[#D6D1C7] transition-colors cursor-pointer">{t('footerPrivacy')}</button>
-              <button onClick={() => setActiveModal('terms')} className="hover:text-[#D6D1C7] transition-colors cursor-pointer">{t('footerTerms')}</button>
-              <button onClick={() => setActiveModal('escrow')} className="hover:text-[#D6D1C7] transition-colors cursor-pointer">{t('footerBuyerProtection')}</button>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <a href="/about" onClick={(e) => handleTrustClick(e, 'about')} className="hover:text-[#D6D1C7] transition-colors cursor-pointer">{t('footerAboutUs', 'من نحن')}</a>
+              <a href="/buyer-protection" onClick={(e) => handleTrustClick(e, 'buyer-protection', 'escrow')} className="hover:text-[#D6D1C7] transition-colors cursor-pointer">{t('footerBuyerProtection')}</a>
+              <a href="/privacy-policy" onClick={(e) => handleTrustClick(e, 'privacy-policy', 'privacy')} className="hover:text-[#D6D1C7] transition-colors cursor-pointer">{t('footerPrivacy')}</a>
+              <a href="/terms" onClick={(e) => handleTrustClick(e, 'terms', 'terms')} className="hover:text-[#D6D1C7] transition-colors cursor-pointer">{t('footerTerms')}</a>
+              <a href="/contact" onClick={(e) => handleTrustClick(e, 'contact')} className="hover:text-[#D6D1C7] transition-colors cursor-pointer">{t('footerContactUs', 'تواصل معنا')}</a>
             </div>
           </div>
         </div>

@@ -707,6 +707,42 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
             </div>
           </div>
 
+          {!previewingProject && (activeTab === 'store' || activeTab === 'add-project' || activeTab === 'overview' || activeTab === 'dashboard') && (
+            <div className="mb-6 bg-gradient-to-l from-[#2C2A26] to-[#3B3731] text-[#F5F2EB] rounded-3xl p-5 sm:p-6 border border-amber-400/30 shadow-md" dir="rtl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/15">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                  <h3 className="font-serif font-bold text-sm sm:text-base text-white">
+                    ابدأ البيع على SOUQVAB في 3 خطوات بسيطة ومجانية
+                  </h3>
+                </div>
+                <span className="text-[11px] font-bold text-amber-300">
+                  بدون اشتراك شهري • بدون إجبارية الواتساب
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-4 text-xs">
+                <div className="p-3.5 bg-white/10 rounded-2xl border border-white/10 space-y-1">
+                  <span className="font-extrabold text-amber-300 block">1. فتح المتجر مجاني 100%</span>
+                  <p className="text-[#EAE5D9] leading-relaxed">
+                    التسجيل وفتح المتجر مجاني 100% — بدون تعقيد وبدون إجبارية الواتساب.
+                  </p>
+                </div>
+                <div className="p-3.5 bg-white/10 rounded-2xl border border-white/10 space-y-1">
+                  <span className="font-extrabold text-amber-300 block">2. أضف منتجك بالدرهم</span>
+                  <p className="text-[#EAE5D9] leading-relaxed">
+                    انشر صور سلعتك وثمنها بالدرهم في ثوانٍ لتصل لمشترين في جميع المدن.
+                  </p>
+                </div>
+                <div className="p-3.5 bg-white/10 rounded-2xl border border-white/10 space-y-1">
+                  <span className="font-extrabold text-amber-300 block">3. عمولة فقط عند البيع</span>
+                  <p className="text-[#EAE5D9] leading-relaxed">
+                    توصيل وتتبع وطلبات حقيقية — لا تدفع أي عمولة إلا بعد إتمام البيع بنجاح.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {previewingProject ? (
             <ProjectPreview
               project={previewingProject}
@@ -724,7 +760,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                 <div>
                   <h2 className="font-serif font-bold text-2xl text-[#2C2A26]">My Personal Store Setup (متجرك الشخصي)</h2>
                   <p className="text-xs text-[#5D5A53] mt-1">
-                    Customize your store name, city, delivery fee, COD rules, and WhatsApp contact displayed to SOUQVAB buyers.
+                    Customize your store name, city, delivery fee, COD rules, and optional contact displayed to SOUQVAB buyers.
                   </p>
                 </div>
                 {storeSavedToast && (
@@ -793,13 +829,12 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-[#2C2A26]">Store WhatsApp / Phone Number *</label>
+                    <label className="font-bold text-[#2C2A26]">Store WhatsApp / Phone (Optional / اختياري)</label>
                     <input
                       type="tel"
-                      required
                       value={storeForm.whatsapp || ''}
                       onChange={(e) => setStoreForm({ ...storeForm, whatsapp: e.target.value })}
-                      placeholder="+212 600-000000"
+                      placeholder="+212 600-000000 (اختياري)"
                       className="w-full px-3.5 py-2.5 bg-[#FAF8F5] border border-[#E2DDD3] rounded-xl font-semibold text-[#2C2A26]"
                     />
                   </div>

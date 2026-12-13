@@ -21,6 +21,7 @@ import { safeFetchJson } from '../utils/api.js';
 import { formatCurrency } from '../utils/currency.js';
 import { MOROCCAN_CITIES } from '../data/mockListings.js';
 import { useTranslation } from '../src/context/I18nContext.js';
+import { trackInitiateCheckout, trackPurchase } from '../src/lib/analytics.js';
 
 interface BuyModalProps {
   listing: Listing;
@@ -151,6 +152,7 @@ const BuyModal: React.FC<BuyModalProps> = ({ listing, isOpen, onClose, onOrderCr
       return;
     }
     setFormError(null);
+    trackInitiateCheckout(listing, totalAmount);
     setShowTerms(true);
   };
 
@@ -173,6 +175,7 @@ const BuyModal: React.FC<BuyModalProps> = ({ listing, isOpen, onClose, onOrderCr
       });
 
       if (newOrd && newOrd.id) {
+        trackPurchase(newOrd);
         setCreatedOrder(newOrd);
         if (typeof saveOrderToSupabase === 'function') {
           saveOrderToSupabase(newOrd).catch((err) => {

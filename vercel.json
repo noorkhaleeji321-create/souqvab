@@ -5,6 +5,43 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap.xml"
+    },
+    {
+      "source": "/product/:id*",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|TikTok|Bytespider|LinkedInBot|Googlebot|Slackbot|TelegramBot|Discordbot|bingbot|Applebot).*"
+        }
+      ],
+      "destination": "/api/og-meta?path=/product/:id*"
+    },
+    {
+      "source": "/(about|buyer-protection|privacy-policy|terms|contact|categories)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|TikTok|Bytespider|LinkedInBot|Googlebot|Slackbot|TelegramBot|Discordbot|bingbot|Applebot).*"
+        }
+      ],
+      "destination": "/api/og-meta?path=/$1"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|TikTok|Bytespider|LinkedInBot|Googlebot|Slackbot|TelegramBot|Discordbot|bingbot|Applebot).*"
+        }
+      ],
+      "destination": "/api/og-meta?path=/"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/index"
     },

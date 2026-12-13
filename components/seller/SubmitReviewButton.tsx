@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Send, CheckCircle2, Clock, Sparkles, X, ShieldAlert } from 'lucide-react';
 import { SellerProject } from '../../types';
 import { submitProjectForReview } from '../../services/sellerStore';
+import { trackPublishListing } from '../../src/lib/analytics.js';
 
 interface SubmitReviewButtonProps {
   project: Partial<SellerProject>;
@@ -57,6 +58,7 @@ export const SubmitReviewButton: React.FC<SubmitReviewButtonProps> = ({
       setIsSubmitting(false);
 
       if (res.success && res.project) {
+        trackPublishListing(res.project);
         setSubmittedProject(res.project);
         setShowConfirmModal(false);
         setShowSuccessModal(true);

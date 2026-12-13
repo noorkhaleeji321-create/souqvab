@@ -25,6 +25,7 @@ import BuyModal from './BuyModal.js';
 import { formatCurrency } from '../utils/currency.js';
 import { incrementListingViews } from '../services/sellerStore.js';
 import { useTranslation } from '../src/context/I18nContext.js';
+import { trackViewContent } from '../src/lib/analytics.js';
 
 interface ProjectDetailsProps {
   listing: Listing;
@@ -52,9 +53,10 @@ const ProjectDetails: React.FC<ProjectDetailsProps> = ({
     Number(listing.viewsCount ?? listing.data?.viewsCount ?? 0)
   );
 
-  // Increment product view counter on open
+  // Increment product view counter and fire ViewContent pixel event on open
   useEffect(() => {
     if (!listing?.id) return;
+    trackViewContent(listing);
     incrementListingViews(listing.id).then((cnt) => {
       if (cnt > 0) setLiveViews(cnt);
     });

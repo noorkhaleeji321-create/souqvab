@@ -1,17 +1,90 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>SOUQVAB — Buy & Sell New & Used Products</title>
-    <meta name="description" content="SOUQVAB — Trusted marketplace for buying and selling new and used physical products, local stores, and nationwide delivery." />
-    <meta property="og:title" content="SOUQVAB — Buy & Sell New & Used Products" />
-    <meta property="og:description" content="Discover new and pre-owned deals, verified local stores, and safe delivery across Morocco on SOUQVAB." />
+    <link rel="canonical" href="https://souqvab.vercel.app/" />
+
+    <title>SOUQVAB (سوقڤاب) — بيع وشراء الجديد والمستعمل في المغرب | افتح متجرك مجاناً</title>
+    <meta
+      name="description"
+      content="منصة سوقڤاب المغربية الشاملة لبيع وشراء المنتجات الجديدة والمستعملة في جميع المدن (Neuf & Occasion Maroc, achat et vente en ligne). افتح متجرك مجاناً 100%، ادفع عمولة رمزية فقط عند البيع، مع الدفع عند الاستلام (COD) وضمان معاينة 48 ساعة."
+    />
+    <meta
+      name="keywords"
+      content="سوقڤاب, سوقواب, بيع وشراء المغرب, منتجات جديدة ومستعملة, الدفع عند الاستلام, افتح متجرك مجاناً, الدار البيضاء, الرباط, طنجة, مراكش, SOUQVAB, marketplace Maroc, neuf et occasion, paiement à la livraison, e-commerce Maroc"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#2C2A26" />
+
+    <!-- Open Graph / Meta / WhatsApp / LinkedIn -->
+    <meta property="og:site_name" content="SOUQVAB — سوقڤاب" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ar_MA" />
+    <meta property="og:locale:alternate" content="fr_MA" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://souqvab.vercel.app/" />
+    <meta property="og:title" content="SOUQVAB (سوقڤاب) — بيع وشراء الجديد والمستعمل في المغرب | افتح متجرك مجاناً" />
+    <meta
+      property="og:description"
+      content="منصة سوقڤاب المغربية الشاملة لبيع وشراء المنتجات الجديدة والمستعملة في جميع المدن. افتح متجرك مجاناً 100%، ادفع عمولة رمزية فقط عند البيع، مع الدفع عند الاستلام (COD) وضمان معاينة 48 ساعة."
+    />
+    <meta property="og:image" content="https://souqvab.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SOUQVAB (سوقڤاب) — منصة البيع والشراء في المغرب" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SOUQVAB (سوقڤاب) — بيع وشراء الجديد والمستعمل في المغرب | افتح متجرك مجاناً" />
+    <meta
+      name="twitter:description"
+      content="منصة سوقڤاب المغربية لبيع وشراء الجديد والمستعمل في جميع المدن. متجر مجاني 100%، عمولة فقط عند البيع، دفع عند الاستلام وضمان معاينة 48 ساعة."
+    />
+    <meta name="twitter:image" content="https://souqvab.vercel.app/og-image.png" />
+
+    <!-- Structured Data: Organization & WebSite with SearchAction -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://souqvab.vercel.app/#organization",
+            "name": "SOUQVAB (سوقڤاب)",
+            "alternateName": "سوقڤاب المغرب",
+            "url": "https://souqvab.vercel.app/",
+            "logo": "https://souqvab.vercel.app/og-image.png",
+            "description": "منصة سوقڤاب المغربية الشاملة لبيع وشراء المنتجات الجديدة والمستعملة مع الدفع عند الاستلام وضمان المعاينة 48 ساعة.",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Morocco"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://souqvab.vercel.app/#website",
+            "url": "https://souqvab.vercel.app/",
+            "name": "SOUQVAB (سوقڤاب)",
+            "publisher": {
+              "@id": "https://souqvab.vercel.app/#organization"
+            },
+            "inLanguage": ["ar-MA", "fr-MA", "en"],
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://souqvab.vercel.app/?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
+      }
+    </script>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap');
-      
+      @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+
       html {
         scroll-behavior: smooth;
         scroll-padding-top: 80px; /* Offset for fixed navbar */
@@ -20,7 +93,7 @@
       }
 
       body {
-        font-family: 'Inter', sans-serif;
+        font-family: 'Cairo', 'Inter', sans-serif;
         background-color: #F5F2EB; /* Warm cream background */
         color: #2C2A26; /* Warm dark charcoal */
         overflow-x: clip;
@@ -31,9 +104,9 @@
         overflow-x: clip;
         max-width: 100%;
       }
-      
+
       h1, h2, h3, h4, .font-serif {
-        font-family: 'Playfair Display', serif;
+        font-family: 'Playfair Display', 'Cairo', serif;
       }
 
       /* Hide scrollbar for clean aesthetic in horizontal scrolls if any */
@@ -72,7 +145,7 @@
       .animate-fade-in-up {
         animation: fade-in-up 1s cubic-bezier(0.2, 1, 0.3, 1) forwards;
       }
-      
+
       .animate-delay-200 { animation-delay: 0.2s; }
       .animate-delay-400 { animation-delay: 0.4s; }
 
@@ -88,6 +161,34 @@
   </head>
   <body>
     <div id="root"></div>
-  <script type="module" src="/index.tsx"></script>
-</body>
+
+    <!-- Semantic SEO Fallback for Search Crawlers & No-JS Environments -->
+    <noscript>
+      <main style="max-width:960px;margin:40px auto;padding:24px;font-family:sans-serif;line-height:1.8;color:#2C2A26;background:#FFFFFF;border-radius:16px;" dir="rtl">
+        <h1>SOUQVAB (سوقڤاب) — بيع وشراء الجديد والمستعمل في المغرب | افتح متجرك مجاناً</h1>
+        <p>
+          منصة سوقڤاب المغربية الشاملة لبيع وشراء المنتجات الجديدة والمستعملة في جميع المدن المغربية: الدار البيضاء، الرباط، مراكش، طنجة، فاس، أكادير، مكناس، وجدة والمزيد.
+          Plateforme marocaine d'achat et vente neuf et occasion avec paiement à la livraison (COD) et garantie d'inspection 48 heures.
+        </p>
+        <h2>مميزات البيع والشراء على SOUQVAB</h2>
+        <ul>
+          <li>نشر مجاني 100% وفتح متجر إلكتروني مجاني بدون تعقيد وبدون إجبارية الواتساب.</li>
+          <li>عمولة رمزية فقط عند إتمام البيع بنجاح.</li>
+          <li>الدفع عند الاستلام (Cash on Delivery) أو عبر البطاقة البنكية المغربية CMI / التحويل.</li>
+          <li>ضمان معاينة 48 ساعة لحماية المشتري والبائع وحل النزاعات بعدل.</li>
+        </ul>
+        <h2>الأقسام الرئيسية</h2>
+        <p>الهواتف والإلكترونيات • الملابس والأزياء • المنزل والأثاث والحديقة • السيارات والمركبات • الأجهزة المنزلية • الرياضة والألعاب • العناية الشخصية والتجميل • الكتب والمجموعات</p>
+        <nav aria-label="روابط سوقڤاب الأساسية">
+          <a href="/about">من نحن</a> |
+          <a href="/buyer-protection">ضمان المعاينة 48 ساعة وحماية المشتري والبائع</a> |
+          <a href="/privacy-policy">سياسة الخصوصية</a> |
+          <a href="/terms">شروط الاستخدام</a> |
+          <a href="/contact">تواصل معنا</a>
+        </nav>
+      </main>
+    </noscript>
+
+    <script type="module" src="/index.tsx"></script>
+  </body>
 </html>

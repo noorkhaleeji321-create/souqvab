@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /about
+Allow: /buyer-protection
+Allow: /privacy-policy
+Allow: /terms
+Allow: /contact
+Allow: /categories
+Allow: /product/
+
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /checkout
+Disallow: /api/
+
+Sitemap: https://souqvab.vercel.app/sitemap.xml
